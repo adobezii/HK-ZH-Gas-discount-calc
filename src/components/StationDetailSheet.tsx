@@ -1,15 +1,8 @@
 import {
-  animate,
-  motion,
-  useDragControls,
-  useMotionValue,
-  type AnimationPlaybackControls,
-  type PanInfo,
-} from "motion/react";
-import {
   useEffect,
   useId,
   useRef,
+  useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
@@ -21,7 +14,6 @@ import {
   type QuoteResult,
   type StationId,
 } from "../types";
-import { springFromApple } from "../physics";
 import { FillTarget } from "./FillTarget";
 import {
   cnpcDirectDiscount,
@@ -159,41 +151,19 @@ export function StationDetailSheet({
   onClose,
 }: Props) {
   const titleId = useId();
-  const y = useMotionValue(
-    typeof window === "undefined" ? 600 : window.innerHeight,
-  );
-  const controls = useDragControls();
-  const flight = useRef<AnimationPlaybackControls | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dragStartY = useRef<number | null>(null);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
-  const reducedMotion = () =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const stopFlight = () => flight.current?.stop();
-
-  const animateTo = (target: number, done?: () => void) => {
-    stopFlight();
-    if (reducedMotion()) {
-      y.set(target);
-      done?.();
-      return;
-    }
-    flight.current = animate(y, target, {
-      type: "spring",
-      ...springFromApple({ dampingRatio: 1, response: 0.3 }),
-    });
-    if (done) void flight.current.finished.then(done);
-  };
-
-  const requestClose = () => animateTo(window.innerHeight, onClose);
+  const requestClose = () => onClose();
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
-    animateTo(0);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -221,24 +191,30 @@ export function StationDetailSheet({
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      stopFlight();
       document.body.style.overflow = originalOverflow;
       document.removeEventListener("keydown", onKeyDown);
       previous?.focus();
     };
   }, []);
 
-  const onDragEnd = (_event: PointerEvent, info: PanInfo) => {
-    if (info.velocity.y > 700 || y.get() > 120) {
-      animateTo(window.innerHeight, onClose);
-    } else {
-      animateTo(0);
-    }
+  const onHandlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    dragStartY.current = event.clientY;
+    setDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
-  const onHandlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    stopFlight();
-    controls.start(event);
+  const onHandlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStartY.current === null) return;
+    setDragOffset(Math.max(0, event.clientY - dragStartY.current));
+  };
+
+  const onHandlePointerUp = () => {
+    if (dragStartY.current === null) return;
+    const shouldClose = dragOffset > 120;
+    dragStartY.current = null;
+    setDragging(false);
+    if (shouldClose) onClose();
+    else setDragOffset(0);
   };
 
   const update = (next: DashboardConfig) => setConfig(next);
@@ -252,26 +228,20 @@ export function StationDetailSheet({
         aria-label="關閉詳情"
         onClick={requestClose}
       />
-      <motion.section
+      <section
         ref={sheetRef}
-        className="station-sheet"
+        className={`station-sheet sheet-enter${dragging ? " is-dragging" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        style={{ y }}
-        drag="y"
-        dragControls={controls}
-        dragListener={false}
-        dragConstraints={{ top: 0, bottom: window.innerHeight }}
-        dragElastic={0.12}
-        dragMomentum={false}
-        onPointerDown={stopFlight}
-        onDragStart={stopFlight}
-        onDragEnd={onDragEnd}
+        style={dragOffset > 0 ? { transform: `translateY(${dragOffset}px)` } : undefined}
       >
         <div
           className="sheet-handle"
           onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={onHandlePointerUp}
+          onPointerCancel={onHandlePointerUp}
           aria-hidden="true"
         >
           <span />
@@ -798,6 +768,46 @@ export function StationDetailSheet({
                   }
                 />
               </label>
+              <label className="field">
+                <span>往返過橋／繞道里程（km，0 為不計）</span>
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  max="300"
+                  step="5"
+                  value={config.gdShell.detourKm ?? 0}
+                  onChange={(event) =>
+                    update({
+                      ...config,
+                      gdShell: {
+                        ...config.gdShell,
+                        detourKm: Math.max(0, Number(event.target.value) || 0),
+                      },
+                    })
+                  }
+                />
+              </label>
+              <label className="field">
+                <span>車輛平均油耗（L/100km）</span>
+                <input
+                  className="input"
+                  type="number"
+                  min="1"
+                  max="30"
+                  step="0.5"
+                  value={config.gdShell.consumptionPer100Km ?? 10}
+                  onChange={(event) =>
+                    update({
+                      ...config,
+                      gdShell: {
+                        ...config.gdShell,
+                        consumptionPer100Km: Math.max(1, Number(event.target.value) || 10),
+                      },
+                    })
+                  }
+                />
+              </label>
               <PriceControl
                 id="gd-shell-price"
                 label="廣東 Shell 98# 牌價"
@@ -961,7 +971,9 @@ export function StationDetailSheet({
             </>
           ) : null}
         </div>
-      </motion.section>
+      </section>
     </div>
   );
 }
+
+export default StationDetailSheet;

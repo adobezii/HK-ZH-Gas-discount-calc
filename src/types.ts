@@ -58,6 +58,8 @@ export interface GdShellConfig {
   overrideCity: City;
   includeToll: boolean;
   discountOverride?: number;
+  detourKm?: number;
+  consumptionPer100Km?: number;
   manualPrice?: GdPriceOverride;
 }
 

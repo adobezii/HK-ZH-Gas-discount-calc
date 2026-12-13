@@ -94,3 +94,50 @@ def test_province_api_does_not_claim_city_scope():
 
 def test_date_mode_defaults_to_automatic():
     assert default_state()["date_mode"] == "auto"
+
+
+def test_golden_cases_match_cross_language_spec():
+    import json
+    from pathlib import Path
+
+    golden = json.loads(
+        (Path(__file__).resolve().parent / "data/golden_cases.json").read_text(encoding="utf-8")
+    )
+    snapshot = golden["snapshot"]
+    for case in golden["cases"]:
+        state = default_state()
+        state["date"] = case["date"]
+        state["liters"] = case["liters"]
+        state["fx"] = case["fx"]
+        state["global_city"] = case["globalCity"]
+        state["hk_shell"].update(
+            {
+                "fuel": case["hkShell"]["fuel"],
+                "offer_day": case["hkShell"]["offerDay"],
+                "include_points": case["hkShell"]["includePoints"],
+                "coupon_min": case["hkShell"]["couponMin"],
+                "coupon_value": case["hkShell"]["couponValue"],
+                "rebate_percent": case["hkShell"]["rebatePercent"],
+            }
+        )
+        state["hk_caltex"].update(
+            {
+                "fuel": case["hkCaltex"]["fuel"],
+                "card_id": case["hkCaltex"]["cardId"],
+                "coupon_id": case["hkCaltex"]["couponId"],
+                "rebate_percent": case["hkCaltex"]["rebatePercent"],
+            }
+        )
+        state["gd_shell"].update(
+            {
+                "include_toll": case["gdShell"]["includeToll"],
+                "detour_km": case["gdShell"].get("detourKm", 0),
+                "consumption_per_100km": case["gdShell"].get("consumptionPer100Km", 10),
+            }
+        )
+        quotes = build_quotes(state, snapshot=snapshot)
+        for station_id, expected_total in case["expected"].items():
+            actual = quote(quotes, station_id)["total"]
+            assert abs(actual - expected_total) < 0.015, (
+                f"{case['name']} / {station_id}: actual={actual:.4f}, expected={expected_total:.2f}"
+            )

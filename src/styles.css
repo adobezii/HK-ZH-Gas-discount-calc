@@ -973,3 +973,32 @@ h1 {
   .dashboard-page > :not(.print-summary) { display: none !important; }
   .dashboard-page > .print-summary { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font: 12pt/1.5 system-ui, sans-serif; margin: 0; break-inside: avoid; }
 }
+
+/* 原生 CSS 抽屜動畫（取代 motion/react） */
+@keyframes sheetSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.station-sheet.sheet-enter {
+  animation: sheetSlideIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 160ms ease-out;
+}
+
+.station-sheet.is-dragging {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station-sheet.sheet-enter {
+    animation: none;
+    transition: none;
+  }
+}

@@ -221,17 +221,62 @@ function fuelCosts(config: DashboardConfig, live: LivePrices, snapshot: CityPric
   const fx = Math.max(0.01, finite(config.fx));
   const tollHkd = promotions.toll.rmbPerCrossing * promotions.toll.crossings * fx;
   const gdRate = money(gdShellBase - shellDiscountAmount);
-  const gdCash = (liters: number) => gdRate * liters * fx + (config.gdShell.includeToll ? tollHkd : 0);
-  return { shellBase, shellRule, shellCash, coupon, perCoupon, couponCount, caltexBase, cardDiscount, caltexCash,
-    gdShellCity, shellCityPrice, gdShellBase, shellDiscountAmount, gdRate, gdCash, fx, tollHkd };
+  const detourKm = money(config.gdShell.detourKm ?? 0);
+  const consumption = money(config.gdShell.consumptionPer100Km ?? 10);
+  const detourLiters = detourKm > 0 && consumption > 0 ? (detourKm / 100) * consumption : 0;
+  const detourCostHkd = detourLiters * gdRate * fx;
+  const gdCash = (liters: number) =>
+    gdRate * liters * fx + (config.gdShell.includeToll ? tollHkd : 0) + detourCostHkd;
+  return { shellBase, shellRule, shellRate, shellCash, coupon, perCoupon, couponLimit, couponCount, caltexBase, cardDiscount, caltexCash,
+    gdShellCity, shellCityPrice, gdShellBase, shellDiscountAmount, gdRate, detourLiters, detourCostHkd, gdCash, fx, tollHkd };
 }
 
 export function minimumBreakEven(config: DashboardConfig, live: LivePrices, snapshot: CityPriceSnapshot, classic = false) {
   const costs = fuelCosts(config, live, snapshot);
-  for (let hundredths = 1; hundredths <= MAX_LITERS * 100; hundredths++) {
-    const liters = hundredths / 100;
+  const isHit = (liters: number) => {
     const hk = Math.min(costs.caltexCash(liters), classic ? Infinity : costs.shellCash(liters));
-    if (costs.gdCash(liters) <= hk + 1e-9) return liters;
+    return costs.gdCash(liters) <= hk + 1e-9;
+  };
+  if (isHit(0.01)) return 0.01;
+
+  // 1L 粗掃 + 香港滿額券門檻臨界點（±0.01L），將 15,000 步縮減至 <= 260 步且保證分段等價
+  const toGrid = (v: number) => Math.min(MAX_LITERS, Math.max(0.01, Math.round(v * 100) / 100));
+  const points = new Set<number>();
+  for (let whole = 1; whole <= MAX_LITERS; whole++) points.add(whole);
+  if (Number.isFinite(costs.perCoupon) && costs.perCoupon > 0) {
+    const maxK = Math.min(costs.couponLimit, Math.ceil(MAX_LITERS / costs.perCoupon));
+    for (let k = 1; k <= maxK; k++) {
+      const edge = k * costs.perCoupon;
+      if (edge <= MAX_LITERS) {
+        points.add(toGrid(edge - 0.01));
+        points.add(toGrid(edge));
+        points.add(toGrid(edge + 0.01));
+      }
+    }
+  }
+  if (!classic && config.hkShell.couponMin > 0 && costs.shellRate > 0) {
+    const edge = config.hkShell.couponMin / costs.shellRate;
+    if (edge <= MAX_LITERS) {
+      points.add(toGrid(edge - 0.01));
+      points.add(toGrid(edge));
+      points.add(toGrid(edge + 0.01));
+    }
+  }
+
+  const sorted = [...points].sort((a, b) => a - b);
+  let prev = 0.01;
+  for (const point of sorted) {
+    if (point <= prev) continue;
+    if (isHit(point)) {
+      const start = Math.round(prev * 100);
+      const end = Math.round(point * 100);
+      for (let h = start; h <= end; h++) {
+        const candidate = h / 100;
+        if (isHit(candidate)) return candidate;
+      }
+      return point;
+    }
+    prev = point;
   }
   return null;
 }
@@ -267,7 +312,7 @@ export function calculateQuotes(
 ): QuoteResult[] {
   const liters = Math.min(MAX_LITERS, Math.max(MIN_LITERS, finite(config.liters)));
   const { fx, tollHkd, shellBase, shellRule, shellCash, coupon, perCoupon, couponCount, caltexBase, cardDiscount,
-    caltexCash, gdShellCity, shellCityPrice, gdShellBase, shellDiscountAmount, gdRate, gdCash } = fuelCosts(config, live, snapshot);
+    caltexCash, gdShellCity, shellCityPrice, gdShellBase, shellDiscountAmount, gdRate, detourLiters, detourCostHkd, gdCash } = fuelCosts(config, live, snapshot);
   const shellFinal = shellCash(liters);
   const points = config.hkShell.includePoints ? money(shellRule.allIn - shellRule.cash) * liters : 0;
   const shellEquivalent = money(shellFinal * rebateFactor(config.hkShell.rebatePercent) - points);
@@ -469,6 +514,14 @@ export function calculateQuotes(
           label: "過境路費",
           value: config.gdShell.includeToll ? `HK$${tollHkd.toFixed(0)}` : "未計",
         },
+        ...(detourCostHkd > 0
+          ? [
+              {
+                label: "往返耗油",
+                value: `${detourLiters.toFixed(2)}L（HK$${detourCostHkd.toFixed(1)}）`,
+              },
+            ]
+          : []),
       ],
     ),
     make(

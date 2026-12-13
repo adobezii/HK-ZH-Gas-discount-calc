@@ -356,9 +356,14 @@ def build_quotes(
         else shell_manual or shell_city_price
     )
     shell_discount_amount = gd_shell_discount(state["date"])
+    gd_shell_net = max(0.0, gd_shell_base - shell_discount_amount)
+    detour_km = max(0.0, float(state["gd_shell"].get("detour_km") or 0.0))
+    consumption = max(0.0, float(state["gd_shell"].get("consumption_per_100km") or 10.0))
+    detour_cost = ((detour_km / 100.0) * consumption if detour_km > 0 and consumption > 0 else 0.0) * gd_shell_net * fx
     gd_shell_final = (
-        max(0.0, (gd_shell_base - shell_discount_amount) * liters) * fx
+        gd_shell_net * liters * fx
         + (toll_hkd if state["gd_shell"]["include_toll"] else 0.0)
+        + detour_cost
     )
 
     sino_city = resolve_city(state["gd_sinopec"], state["global_city"])

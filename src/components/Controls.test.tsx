@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { createDefaultConfig } from "../data";
+import { citySnapshot, createDefaultConfig } from "../data";
 import { Controls } from "./Controls";
 import type { DashboardModel } from "../useDashboard";
 
@@ -22,6 +22,7 @@ function model(): DashboardModel {
       cards: [],
       coupons: [],
     },
+    snapshot: citySnapshot,
     status: "ready",
     quotes: [],
     best: {} as DashboardModel["best"],

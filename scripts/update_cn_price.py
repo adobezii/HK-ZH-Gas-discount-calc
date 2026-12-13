@@ -35,9 +35,11 @@ CITIES = {
     "guangdong.shtml": "廣東",
 }
 DATA_PATH = "data/cn98.json"
+PUBLIC_DATA_PATH = "public/data/cn98.json"
 # 合理油價區間（¥/L）；超出視為頁面改版或解析錯誤
 MIN_PRICE = 3.0
 MAX_PRICE = 20.0
+MAX_DAILY_SWING = 0.15
 UA = "Mozilla/5.0 (compatible; HK-ZH-Gas-discount-calc/1.0; +https://github.com/adobezii/HK-ZH-Gas-discount-calc)"
 
 
@@ -107,10 +109,14 @@ def main(changelog=None):
             p98 = grab(text, "98")
             if p98 is not None:
                 old = prev_cities.get(path, {})
-                price_date = (old.get("price_date") or previous.get("updated_hkt") or today) if old.get("p98") == p98 else today
-                entry = {"name": name, "p98": p98, "checked_at": checked_at, "price_date": price_date}
-                successful += 1
-                print(f"ok   {name}: 98# {p98}")
+                old_price = float(old.get("p98")) if old.get("p98") else None
+                if old_price and abs(p98 - old_price) / old_price > MAX_DAILY_SWING:
+                    print(f"warn {name}: 98# {p98} 與前值 {old_price} 落差逾 {int(MAX_DAILY_SWING * 100)}%，保留舊值")
+                else:
+                    price_date = (old.get("price_date") or previous.get("updated_hkt") or today) if old.get("p98") == p98 else today
+                    entry = {"name": name, "p98": p98, "checked_at": checked_at, "price_date": price_date}
+                    successful += 1
+                    print(f"ok   {name}: 98# {p98}")
         except Exception as exc:  # 任一城市失敗不影響其他
             print(f"fail {name}: {exc}")
 
@@ -165,6 +171,11 @@ def main(changelog=None):
     with open(DATA_PATH, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
+    if DATA_PATH == "data/cn98.json":
+        os.makedirs(os.path.dirname(PUBLIC_DATA_PATH) or ".", exist_ok=True)
+        with open(PUBLIC_DATA_PATH, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
     print(f"wrote {DATA_PATH} ({len(cities)} cities, updated={updated})")
 
 

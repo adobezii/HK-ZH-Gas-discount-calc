@@ -10,17 +10,31 @@ import {
   fallbackLivePrices,
   fetchFxRate,
   fetchLivePrices,
+  fetchRuntimeSnapshot,
+  loadCachedFxRate,
+  loadCachedLivePrices,
+  loadCachedSnapshot,
+  saveCachedFxRate,
+  saveCachedLivePrices,
 } from "./livePrices";
 import { clearConfig, loadConfig, saveConfig } from "./storage";
-import type { DashboardConfig, LivePrices } from "./types";
+import type { CityPriceSnapshot, DashboardConfig, LivePrices } from "./types";
 
 export type LiveStatus = "idle" | "loading" | "ready" | "error";
 
 export function useDashboard() {
-  const [config, setConfig] = useState<DashboardConfig>(loadConfig);
-  const [live, setLive] = useState<LivePrices>(fallbackLivePrices);
+  const [config, setConfig] = useState<DashboardConfig>(() => {
+    const initial = loadConfig();
+    if (initial.fxMode !== "manual") {
+      const cachedFx = loadCachedFxRate();
+      if (cachedFx) return { ...initial, fx: cachedFx.rate };
+    }
+    return initial;
+  });
+  const [live, setLive] = useState<LivePrices>(() => loadCachedLivePrices() ?? fallbackLivePrices);
+  const [snapshot, setSnapshot] = useState<CityPriceSnapshot>(loadCachedSnapshot);
   const [status, setStatus] = useState<LiveStatus>("idle");
-  const [fxAsOf, setFxAsOf] = useState<string>();
+  const [fxAsOf, setFxAsOf] = useState<string | undefined>(() => loadCachedFxRate()?.effectiveAt);
 
   useEffect(() => {
     saveConfig(config);
@@ -51,7 +65,9 @@ export function useDashboard() {
   const refreshLive = async () => {
     setStatus("loading");
     try {
-      setLive(await fetchLivePrices());
+      const fresh = await fetchLivePrices();
+      saveCachedLivePrices(fresh);
+      setLive(fresh);
       setStatus("ready");
     } catch {
       setStatus("error");
@@ -60,6 +76,9 @@ export function useDashboard() {
 
   useEffect(() => {
     void refreshLive();
+    void fetchRuntimeSnapshot().then((fresh) => {
+      if (fresh) setSnapshot(fresh);
+    });
   }, []);
 
   useEffect(() => {
@@ -67,6 +86,7 @@ export function useDashboard() {
     let active = true;
     const refresh = () => void fetchFxRate().then(({ rate, effectiveAt }) => {
       if (!active) return;
+      saveCachedFxRate(rate, effectiveAt);
       setConfig((current) => current.fxMode === "manual" ? current : { ...current, fx: rate });
       setFxAsOf(effectiveAt);
     }).catch(() => {});
@@ -76,19 +96,24 @@ export function useDashboard() {
   }, [config.fxMode]);
 
   const quotes = useMemo(
-    () => rankComparison(calculateQuotes(config, live, citySnapshot).filter((quote) => HOME_STATIONS.includes(quote.stationId))),
-    [config, live],
+    () => rankComparison(calculateQuotes(config, live, snapshot).filter((quote) => HOME_STATIONS.includes(quote.stationId))),
+    [config, live, snapshot],
   );
   const best = useMemo(
     () => quotes.reduce((winner, item) => (item.totalHkd < winner.totalHkd ? item : winner)),
     [quotes],
   );
-  const breakEven = useMemo(() => minimumBreakEven(config, live, citySnapshot), [config, live]);
+  // 拆離 config.liters 依賴，調整油量時不重複計算珠海打和升數
+  const breakEven = useMemo(
+    () => minimumBreakEven(config, live, snapshot),
+    [config.fx, config.date, config.globalCity, config.hkShell, config.hkCaltex, config.gdShell, live, snapshot],
+  );
 
   return {
     config,
     setConfig,
     live,
+    snapshot,
     status,
     quotes,
     best,

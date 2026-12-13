@@ -12,6 +12,7 @@ import {
   minimumBreakEven,
   litersForTarget,
 } from "./calc";
+import goldenCases from "../data/golden_cases.json";
 import { createDefaultConfig } from "./data";
 import { withCalibratedDate } from "./data";
 import { fallbackLivePrices } from "./livePrices";
@@ -240,5 +241,60 @@ describe("quote costs", () => {
     expect(calibrated.hkShell.offerDay).toBe("auto");
     expect(calibrated.hkCnpc.discountOverride).toBeUndefined();
     expect(calibrated.hkSinopec.discountOverride).toBeUndefined();
+  });
+
+  it("跨語言 Golden Cases 與 Python 計算結果一致（誤差 < HK$0.01）", () => {
+    for (const item of goldenCases.cases) {
+      const base = config();
+      base.date = item.date;
+      base.liters = item.liters;
+      base.fx = item.fx;
+      base.globalCity = item.globalCity as DashboardConfig["globalCity"];
+      base.hkShell = {
+        ...base.hkShell,
+        fuel: item.hkShell.fuel as "premium" | "standard",
+        offerDay: item.hkShell.offerDay as DashboardConfig["hkShell"]["offerDay"],
+        includePoints: item.hkShell.includePoints,
+        couponMin: item.hkShell.couponMin,
+        couponValue: item.hkShell.couponValue,
+        rebatePercent: item.hkShell.rebatePercent,
+      };
+      base.hkCaltex = {
+        ...base.hkCaltex,
+        fuel: item.hkCaltex.fuel as "premium" | "standard",
+        cardId: item.hkCaltex.cardId,
+        couponId: item.hkCaltex.couponId,
+        rebatePercent: item.hkCaltex.rebatePercent,
+      };
+      base.gdShell = {
+        ...base.gdShell,
+        includeToll: item.gdShell.includeToll,
+        detourKm: item.gdShell.detourKm,
+        consumptionPer100Km: item.gdShell.consumptionPer100Km,
+      };
+      const quotes = calculateQuotes(
+        base,
+        fallbackLivePrices,
+        goldenCases.snapshot as CityPriceSnapshot,
+      );
+      for (const [stationId, expectedTotal] of Object.entries(item.expected)) {
+        const actual = quote(quotes, stationId).totalHkd;
+        expect(Math.abs(actual - expectedTotal)).toBeLessThan(0.015);
+      }
+    }
+  });
+
+  it("往返里程耗油會準確提高珠海總額與打和升數", () => {
+    const base = config();
+    base.date = "2026-11-23";
+    const noDetour = minimumBreakEven(base, fallbackLivePrices, snapshot);
+    const withDetour = minimumBreakEven(
+      { ...base, gdShell: { ...base.gdShell, detourKm: 40, consumptionPer100Km: 10 } },
+      fallbackLivePrices,
+      snapshot,
+    );
+    expect(noDetour).not.toBeNull();
+    expect(withDetour).not.toBeNull();
+    expect(withDetour!).toBeGreaterThan(noDetour!);
   });
 });

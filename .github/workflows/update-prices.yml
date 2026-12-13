@@ -27,7 +27,7 @@ jobs:
         run: |
           git config --local user.name "github-actions[bot]"
           git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cn98.json CHANGELOG.md
+          git add data/cn98.json public/data/cn98.json CHANGELOG.md
           if git diff --staged --quiet; then
             echo "no change; nothing to commit"
             exit 0

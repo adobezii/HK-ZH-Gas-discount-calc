@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { minimumBreakEven, rankComparison } from "../calc";
-import { citySnapshot } from "../data";
 import { Link } from "react-router-dom";
 import { Controls } from "../components/Controls";
 import { DecisionSummary } from "../components/DecisionSummary";
-import { StationDetailSheet } from "../components/StationDetailSheet";
 import { StationMatrix } from "../components/StationMatrix";
 import type { StationId } from "../types";
 import type { DashboardModel } from "../useDashboard";
+
+const StationDetailSheet = lazy(() => import("../components/StationDetailSheet"));
 
 interface Props {
   model: DashboardModel;
@@ -43,18 +43,20 @@ export default function ClassicPage({ model }: Props) {
         best={best}
         quotes={quotes}
         config={model.config}
-        breakEven={minimumBreakEven(model.config, model.live, citySnapshot, true)}
+        breakEven={minimumBreakEven(model.config, model.live, model.snapshot, true)}
       />
       <StationMatrix quotes={quotes} onSelect={setSelected} />
 
       {selectedQuote ? (
-        <StationDetailSheet
-          quote={selectedQuote}
-          config={model.config}
-          setConfig={model.setConfig}
-          live={model.live}
-          onClose={() => setSelected(null)}
-        />
+        <Suspense fallback={null}>
+          <StationDetailSheet
+            quote={selectedQuote}
+            config={model.config}
+            setConfig={model.setConfig}
+            live={model.live}
+            onClose={() => setSelected(null)}
+          />
+        </Suspense>
       ) : null}
     </div>
   );

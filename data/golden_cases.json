@@ -1,0 +1,76 @@
+{
+  "description": "TypeScript (src/calc.ts) 與 Python (gas_dashboard.py) 跨語言一致標準測試案例（允許誤差 < HK$0.01）",
+  "snapshot": {
+    "updated": "2026-11-28T03:43:24Z",
+    "updated_hkt": "2026-11-28",
+    "checked_at": "2026-12-12T11:42:57Z",
+    "source": "golden",
+    "cities": {
+      "guangdong/zhuhai.shtml": { "name": "珠海", "p98": 10.71 },
+      "guangdong/shenzhen.shtml": { "name": "深圳", "p98": 10.71 },
+      "guangdong/guangzhou.shtml": { "name": "廣州", "p98": 10.71 }
+    }
+  },
+  "cases": [
+    {
+      "name": "平日 60L 三方案基準（含橋費）",
+      "date": "2026-11-23",
+      "liters": 60,
+      "fx": 1.08,
+      "globalCity": "zhuhai",
+      "hkShell": { "fuel": "premium", "offerDay": "auto", "includePoints": false, "couponMin": 0, "couponValue": 0, "rebatePercent": 0 },
+      "hkCaltex": { "fuel": "premium", "cardId": "caltex-personal-StarCard", "couponId": "starCard-350-50", "rebatePercent": 0 },
+      "gdShell": { "includeToll": true, "detourKm": 0, "consumptionPer100Km": 10 },
+      "expected": {
+        "hk-shell": 1423.20,
+        "hk-caltex": 1217.99,
+        "gd-shell": 1001.81
+      }
+    },
+    {
+      "name": "週六且逢 28 日 60L（含 30km 往返耗油）",
+      "date": "2026-11-28",
+      "liters": 60,
+      "fx": 1.08,
+      "globalCity": "zhuhai",
+      "hkShell": { "fuel": "premium", "offerDay": "auto", "includePoints": false, "couponMin": 0, "couponValue": 0, "rebatePercent": 0 },
+      "hkCaltex": { "fuel": "premium", "cardId": "caltex-personal-StarCard", "couponId": "starCard-350-50", "rebatePercent": 0 },
+      "gdShell": { "includeToll": true, "detourKm": 30, "consumptionPer100Km": 10 },
+      "expected": {
+        "hk-shell": 1363.20,
+        "hk-caltex": 1217.99,
+        "gd-shell": 908.59
+      }
+    },
+    {
+      "name": "加德士門檻精準邊界 9.58L（0 張券）",
+      "date": "2026-11-23",
+      "liters": 9.58,
+      "fx": 1.08,
+      "globalCity": "zhuhai",
+      "hkShell": { "fuel": "premium", "offerDay": "auto", "includePoints": false, "couponMin": 0, "couponValue": 0, "rebatePercent": 0 },
+      "hkCaltex": { "fuel": "premium", "cardId": "caltex-personal-StarCard", "couponId": "starCard-350-50", "rebatePercent": 0 },
+      "gdShell": { "includeToll": false, "detourKm": 0, "consumptionPer100Km": 10 },
+      "expected": {
+        "hk-shell": 227.24,
+        "hk-caltex": 225.32,
+        "gd-shell": 110.81
+      }
+    },
+    {
+      "name": "加德士門檻精準邊界 9.59L（1 張券）",
+      "date": "2026-11-23",
+      "liters": 9.59,
+      "fx": 1.08,
+      "globalCity": "zhuhai",
+      "hkShell": { "fuel": "premium", "offerDay": "auto", "includePoints": false, "couponMin": 0, "couponValue": 0, "rebatePercent": 0 },
+      "hkCaltex": { "fuel": "premium", "cardId": "caltex-personal-StarCard", "couponId": "starCard-350-50", "rebatePercent": 0 },
+      "gdShell": { "includeToll": false, "detourKm": 0, "consumptionPer100Km": 10 },
+      "expected": {
+        "hk-shell": 227.47,
+        "hk-caltex": 193.36,
+        "gd-shell": 110.92
+      }
+    }
+  ]
+}

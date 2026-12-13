@@ -1,14 +1,15 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { Controls } from "../components/Controls";
 import { DataStatusBar } from "../components/DataStatusBar";
 import { DecisionSummary } from "../components/DecisionSummary";
 import { SharePanel } from "../components/SharePanel";
 import { SourcePanel } from "../components/SourcePanel";
-import { StationDetailSheet } from "../components/StationDetailSheet";
 import { StationMatrix } from "../components/StationMatrix";
 import { CITY_LABELS, type StationId } from "../types";
 import type { DashboardModel } from "../useDashboard";
+
+const StationDetailSheet = lazy(() => import("../components/StationDetailSheet"));
 
 interface Props {
   model: DashboardModel;
@@ -54,13 +55,15 @@ export function DashboardPage({ model }: Props) {
       ) : null}
 
       {selectedQuote ? (
-        <StationDetailSheet
-          quote={selectedQuote}
-          config={model.config}
-          setConfig={model.setConfig}
-          live={model.live}
-          onClose={() => setSelected(null)}
-        />
+        <Suspense fallback={null}>
+          <StationDetailSheet
+            quote={selectedQuote}
+            config={model.config}
+            setConfig={model.setConfig}
+            live={model.live}
+            onClose={() => setSelected(null)}
+          />
+        </Suspense>
       ) : null}
     </div>
   );

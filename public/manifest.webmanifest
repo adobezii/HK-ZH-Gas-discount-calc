@@ -1,0 +1,10 @@
+{
+  "name": "粵港三站油價比價",
+  "short_name": "港珠油價",
+  "description": "香港 Shell V-Power、加德士白金與珠海 Shell 98# 即時比價與打和升數計算",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "lang": "zh-HK"
+}
