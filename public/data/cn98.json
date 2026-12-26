@@ -1,50 +1,50 @@
 {
-  "updated": "2026-11-28T03:43:24Z",
-  "updated_hkt": "2026-11-28",
-  "checked_at": "2026-12-25T02:10:56Z",
+  "updated": "2026-12-26T02:01:33Z",
+  "updated_hkt": "2026-12-26",
+  "checked_at": "2026-12-26T02:01:33Z",
   "source": "www.qiyoujiage.com",
   "cities": {
     "guangdong/zhuhai.shtml": {
       "name": "珠海",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong/guangzhou.shtml": {
       "name": "廣州",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong/shenzhen.shtml": {
       "name": "深圳",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong/dongguan.shtml": {
       "name": "東莞",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong/foshan.shtml": {
       "name": "佛山",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong/zhongshan.shtml": {
       "name": "中山",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     },
     "guangdong.shtml": {
       "name": "廣東",
-      "p98": 10.71,
-      "checked_at": "2026-12-25T02:10:56Z",
-      "price_date": "2026-11-28"
+      "p98": 10.47,
+      "checked_at": "2026-12-26T02:01:33Z",
+      "price_date": "2026-12-26"
     }
   }
 }
